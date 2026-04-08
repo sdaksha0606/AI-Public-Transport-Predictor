@@ -1,0 +1,527 @@
+{% extends "base.html" %}
+{% block title %}Route Finder{% endblock %}
+{% block page_title %}🗺️ Route Finder & AI Suggester{% endblock %}
+
+{% block extra_style %}
+.rf-grid{display:grid;grid-template-columns:380px 1fr;gap:20px;height:calc(100vh - 64px - 48px);}
+.panel-left{display:flex;flex-direction:column;gap:16px;overflow-y:auto;padding-right:4px;}
+.panel-right{overflow-y:auto;}
+
+/* Search form */
+.search-form{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px;
+}
+.form-group{margin-bottom:16px;}
+.form-label{
+  display:block;font-size:10px;font-weight:700;
+  color:var(--accent-g);letter-spacing:2.5px;text-transform:uppercase;
+  margin-bottom:7px;
+}
+.form-select,.form-input{
+  width:100%;padding:10px 12px;
+  background:rgba(0,20,12,0.7);
+  border:1px solid rgba(0,230,118,0.2);border-radius:9px;
+  color:var(--white);font-size:13px;font-family:'Inter',sans-serif;
+  outline:none;transition:all .2s;
+  appearance:none;-webkit-appearance:none;
+}
+.form-select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2300e676' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;}
+.form-select option{background:#0b2e1e;color:var(--white);}
+.form-select:focus,.form-input:focus{
+  border-color:var(--accent-g);
+  box-shadow:0 0 0 3px rgba(0,230,118,0.08);
+  background:rgba(0,30,18,0.8);
+}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+.btn-search{
+  width:100%;padding:12px;
+  background:linear-gradient(135deg,#00c853,#0072ff);
+  border:none;border-radius:9px;
+  color:var(--white);font-size:14px;font-weight:700;
+  font-family:'Rajdhani',sans-serif;letter-spacing:1.5px;
+  cursor:pointer;transition:all .2s;position:relative;overflow:hidden;
+}
+.btn-search:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(0,200,83,0.35);}
+.btn-search:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.btn-secondary{
+  width:100%;padding:10px;margin-top:8px;
+  background:transparent;border:1px solid rgba(64,196,255,0.25);
+  border-radius:9px;color:var(--accent-b);font-size:13px;
+  font-family:'Rajdhani',sans-serif;cursor:pointer;font-weight:600;
+  letter-spacing:1px;transition:all .2s;
+}
+.btn-secondary:hover{background:rgba(64,196,255,0.08);}
+
+/* Route result cards */
+.result-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:20px;margin-bottom:14px;
+  position:relative;overflow:hidden;transition:all .3s;cursor:pointer;
+}
+.result-card:hover{border-color:rgba(0,230,118,0.3);box-shadow:0 4px 30px rgba(0,0,0,0.4),var(--glow);}
+.result-card.recommended{
+  border-color:rgba(0,230,118,0.4);
+  box-shadow:0 0 0 1px rgba(0,230,118,0.15),0 8px 40px rgba(0,0,0,0.5);
+}
+.result-card.recommended::before{
+  content:'⭐ AI RECOMMENDED';
+  position:absolute;top:12px;right:12px;
+  font-size:9px;font-weight:700;letter-spacing:1.5px;
+  background:linear-gradient(90deg,rgba(0,230,118,0.2),rgba(64,196,255,0.2));
+  border:1px solid rgba(0,230,118,0.3);
+  color:var(--accent-g);padding:4px 10px;border-radius:20px;
+}
+.result-header{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.route-color-dot{
+  width:14px;height:14px;border-radius:50%;flex-shrink:0;
+}
+.result-name{font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--white);}
+.result-id{font-size:11px;color:var(--muted);}
+
+.result-metrics{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;
+}
+.metric-box{
+  padding:10px;background:rgba(0,0,0,0.3);border-radius:8px;
+  border:1px solid rgba(0,230,118,0.08);text-align:center;
+}
+.metric-val{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;}
+.metric-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:2px;}
+
+/* Stops timeline */
+.stops-line{display:flex;align-items:center;gap:0;flex-wrap:wrap;margin-top:12px;}
+.stop-node{
+  display:flex;align-items:center;font-size:11px;color:var(--muted);
+}
+.stop-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--accent-g);
+  border:2px solid var(--g1);flex-shrink:0;
+}
+.stop-line{width:18px;height:2px;background:rgba(0,230,118,0.2);}
+.stop-name{margin:0 6px;white-space:nowrap;}
+
+/* Comparison chart */
+.comparison-chart-wrap{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:20px;margin-bottom:16px;
+}
+
+/* Context panel */
+.context-row{
+  display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;
+}
+.context-chip{
+  padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;
+  display:flex;align-items:center;gap:6px;
+}
+
+/* Empty state */
+.empty-state{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:300px;gap:12px;color:var(--muted);text-align:center;
+}
+.empty-state-icon{font-size:52px;}
+.empty-state-text{font-size:14px;line-height:1.6;}
+
+/* Loading spinner inline */
+.spin{animation:spin 1s linear infinite;display:inline-block;}
+@keyframes spin{to{transform:rotate(360deg)}}
+{% endblock %}
+
+{% block content %}
+<div class="rf-grid">
+  <!-- LEFT PANEL: Controls -->
+  <div class="panel-left">
+    <!-- Search -->
+    <div class="search-form">
+      <div class="card-title" style="margin-bottom:16px;"><span>🔍</span> Find Best Route</div>
+
+      <div class="form-group">
+        <label class="form-label">From Stop</label>
+        <select class="form-select" id="from-stop">
+          <option value="">-- Any Origin --</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">To Stop</label>
+        <select class="form-select" id="to-stop">
+          <option value="">-- Any Destination --</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Time (Hour)</label>
+          <select class="form-select" id="sel-hour"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Minute</label>
+          <select class="form-select" id="sel-minute">
+            <option value="0">:00</option>
+            <option value="15">:15</option>
+            <option value="30">:30</option>
+            <option value="45">:45</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Day</label>
+          <select class="form-select" id="sel-day">
+            <option value="0">Monday</option>
+            <option value="1">Tuesday</option>
+            <option value="2">Wednesday</option>
+            <option value="3">Thursday</option>
+            <option value="4">Friday</option>
+            <option value="5">Saturday</option>
+            <option value="6">Sunday</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Month</label>
+          <select class="form-select" id="sel-month">
+            <option value="1">January</option><option value="2">February</option>
+            <option value="3">March</option><option value="4">April</option>
+            <option value="5">May</option><option value="6">June</option>
+            <option value="7">July</option><option value="8">August</option>
+            <option value="9">September</option><option value="10">October</option>
+            <option value="11">November</option><option value="12">December</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Traffic</label>
+          <select class="form-select" id="sel-traffic">
+            <option value="0">Very Low</option>
+            <option value="1">Low</option>
+            <option value="2" selected>Moderate</option>
+            <option value="3">High</option>
+            <option value="4">Very High</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Weather</label>
+          <select class="form-select" id="sel-weather">
+            <option value="0">☀️ Clear</option>
+            <option value="1">🌥 Cloudy</option>
+            <option value="2">🌦 Light Rain</option>
+            <option value="3">🌧 Heavy Rain</option>
+            <option value="4">🌫 Fog</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn-search" id="btn-find" onclick="findRoutes()">
+        🤖 FIND BEST ROUTES WITH AI
+      </button>
+      <button class="btn-secondary" onclick="useNow()">📍 Use Current Time & Conditions</button>
+    </div>
+
+    <!-- Quick single-route predictor -->
+    <div class="search-form">
+      <div class="card-title" style="margin-bottom:16px;"><span>⚡</span> Quick Predict</div>
+      <div class="form-group">
+        <label class="form-label">Select Route</label>
+        <select class="form-select" id="quick-route">
+          <option value="">-- Select Route --</option>
+        </select>
+      </div>
+      <button class="btn-search" style="background:linear-gradient(135deg,#0072ff,#00b0ff);"
+              onclick="quickPredict()">
+        🔮 PREDICT THIS ROUTE
+      </button>
+      <div id="quick-result" style="margin-top:14px;display:none;"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL: Results -->
+  <div class="panel-right">
+    <div id="context-row" class="context-row" style="display:none!important;"></div>
+
+    <!-- Comparison chart -->
+    <div id="comparison-wrap" style="display:none;">
+      <div class="comparison-chart-wrap">
+        <div class="card-title"><span>📊</span> Route Comparison (On-Time Probability)</div>
+        <div class="chart-wrap" style="height:180px;">
+          <canvas id="comparisonChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div id="results-container">
+      <div class="empty-state">
+        <div class="empty-state-icon">🤖</div>
+        <div style="font-family:'Rajdhani',sans-serif;font-size:20px;color:var(--ghost);">
+          AI Route Suggester Ready
+        </div>
+        <div class="empty-state-text">
+          Set your origin, destination and conditions,<br>
+          then click <strong style="color:var(--accent-g);">Find Best Routes</strong> for AI-powered suggestions.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let compChart=null;
+
+// Populate time selects
+const hourSel=document.getElementById('sel-hour');
+for(let h=0;h<24;h++){
+  const opt=new Option(`${String(h).padStart(2,'0')}:00`,h);
+  if(h===new Date().getHours()) opt.selected=true;
+  hourSel.add(opt);
+}
+
+// Set current day/month
+document.getElementById('sel-day').value=new Date().getDay()===0?6:new Date().getDay()-1;
+document.getElementById('sel-month').value=new Date().getMonth()+1;
+
+// Load routes + stops
+fetch('/api/routes').then(r=>r.json()).then(d=>{
+  const fromSel=document.getElementById('from-stop');
+  const toSel=document.getElementById('to-stop');
+  const quickSel=document.getElementById('quick-route');
+
+  d.stops.forEach(s=>{
+    fromSel.add(new Option(s,s));
+    toSel.add(new Option(s,s));
+  });
+  d.routes.forEach(r=>{
+    quickSel.add(new Option(`${r.name} (${r.type})`,r.id));
+  });
+});
+
+function useNow(){
+  const now=new Date();
+  document.getElementById('sel-hour').value=now.getHours();
+  document.getElementById('sel-minute').value=[0,15,30,45].reduce((p,c)=>Math.abs(c-now.getMinutes())<Math.abs(p-now.getMinutes())?c:p);
+  document.getElementById('sel-day').value=now.getDay()===0?6:now.getDay()-1;
+  document.getElementById('sel-month').value=now.getMonth()+1;
+  // Auto-detect traffic
+  const h=now.getHours();
+  const traffic=(h>=7&&h<=9)||(h>=17&&h<=19)?3:(h>=22||h<=5)?0:2;
+  document.getElementById('sel-traffic').value=traffic;
+  showToast('✅ Set to current time & estimated conditions');
+}
+
+function getFormData(){
+  return{
+    from_stop:document.getElementById('from-stop').value,
+    to_stop:document.getElementById('to-stop').value,
+    hour:parseInt(document.getElementById('sel-hour').value),
+    minute:parseInt(document.getElementById('sel-minute').value),
+    day_of_week:parseInt(document.getElementById('sel-day').value),
+    month:parseInt(document.getElementById('sel-month').value),
+    traffic_level:parseInt(document.getElementById('sel-traffic').value),
+    weather_idx:parseInt(document.getElementById('sel-weather').value),
+  };
+}
+
+async function findRoutes(){
+  const btn=document.getElementById('btn-find');
+  btn.disabled=true;
+  btn.innerHTML='<span class="spin">⚙️</span> AI ANALYZING…';
+
+  const container=document.getElementById('results-container');
+  container.innerHTML='<div style="text-align:center;padding:60px;color:var(--muted);">'+
+    '<div style="font-size:40px;margin-bottom:12px;" class="spin">🤖</div>'+
+    '<div style="font-family:Rajdhani,sans-serif;font-size:16px;letter-spacing:2px;">RUNNING PREDICTION MODELS…</div></div>';
+
+  try{
+    const res=await fetch('/api/suggest-route',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(getFormData())
+    });
+    const data=await res.json();
+    renderResults(data);
+  }catch(e){
+    container.innerHTML='<div style="text-align:center;padding:40px;color:var(--danger);">⚠️ Error fetching predictions</div>';
+  }finally{
+    btn.disabled=false;
+    btn.innerHTML='🤖 FIND BEST ROUTES WITH AI';
+  }
+}
+
+function renderResults(data){
+  const container=document.getElementById('results-container');
+  const compWrap=document.getElementById('comparison-wrap');
+
+  // Context chips
+  const ctxRow=document.getElementById('context-row');
+  const tIcons=['🟢','🔵','🟡','🟠','🔴'];
+  const wIcons=['☀️','🌥','🌦','🌧','🌫'];
+  ctxRow.style.cssText='';
+  ctxRow.innerHTML=`
+    <div class="context-chip" style="background:rgba(0,230,118,0.1);border:1px solid rgba(0,230,118,0.2);color:var(--accent-g);">
+      🕐 ${String(data.suggestions[0]?getFormData().hour:0).padStart(2,'0')}:${String(getFormData().minute).padStart(2,'0')}
+    </div>
+    <div class="context-chip" style="background:rgba(255,215,64,0.1);border:1px solid rgba(255,215,64,0.2);color:var(--warn);">
+      🚦 Traffic: ${data.traffic_label}
+    </div>
+    <div class="context-chip" style="background:rgba(64,196,255,0.1);border:1px solid rgba(64,196,255,0.2);color:var(--accent-b);">
+      ${wIcons[getFormData().weather_idx]} ${data.weather_label}
+    </div>
+    ${data.from_stop?`<div class="context-chip" style="background:rgba(0,0,0,0.3);border:1px solid var(--border);color:var(--muted);">
+      📍 ${data.from_stop} → ${data.to_stop||'Any'}
+    </div>`:''}
+  `;
+
+  // Comparison chart
+  if(data.suggestions.length>0){
+    compWrap.style.display='block';
+    const labels=data.suggestions.map(s=>s.route_name);
+    const vals=data.suggestions.map(s=>s.on_time_probability);
+    const colors=data.suggestions.map(s=>s.color+'cc');
+
+    if(compChart) compChart.destroy();
+    const ctx=document.getElementById('comparisonChart').getContext('2d');
+    compChart=new Chart(ctx,{
+      type:'bar',
+      data:{labels,datasets:[{
+        label:'On-Time %',data:vals,
+        backgroundColor:colors,
+        borderColor:data.suggestions.map(s=>s.color),
+        borderWidth:1,borderRadius:6,
+      }]},
+      options:{
+        responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{
+          x:{grid:{display:false},ticks:{color:'rgba(126,184,160,0.7)',font:{size:10}}},
+          y:{grid:{color:'rgba(0,230,118,0.06)'},ticks:{callback:v=>v+'%',font:{size:10}},max:100}
+        }
+      }
+    });
+  }
+
+  // Route cards
+  if(data.suggestions.length===0){
+    container.innerHTML='<div class="empty-state"><div class="empty-state-icon">🚫</div><div>No routes found for these stops</div></div>';
+    return;
+  }
+
+  container.innerHTML=data.suggestions.map(r=>{
+    const pctColor=r.on_time_probability>=70?'#00e676':r.on_time_probability>=50?'#ffd740':'#ff5252';
+    const stopsHtml=r.stops.map((s,i)=>`
+      <div class="stop-node">
+        <div class="stop-dot" style="background:${r.color};"></div>
+        ${i<r.stops.length-1?'<div class="stop-line" style="background:'+r.color+'40;"></div>':''}
+        <span class="stop-name">${s}</span>
+      </div>`).join('');
+
+    return `
+    <div class="result-card ${r.recommended?'recommended':''}">
+      <div class="result-header">
+        <div class="route-color-dot" style="background:${r.color};box-shadow:0 0 10px ${r.color};width:16px;height:16px;"></div>
+        <div>
+          <div class="result-name">${r.route_name}</div>
+          <div class="result-id">${r.route_id} · ${r.route_type}</div>
+        </div>
+        <div style="margin-left:auto;text-align:right;">
+          <span class="pill ${r.status==='On Time'?'green':'red'}">
+            ${r.status==='On Time'?'✅':'⚠️'} ${r.status}
+          </span>
+        </div>
+      </div>
+
+      <div class="result-metrics">
+        <div class="metric-box">
+          <div class="metric-val" style="color:${pctColor};">${r.on_time_probability}%</div>
+          <div class="metric-lbl">On-Time Prob</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-val" style="color:${r.delay_minutes>5?'var(--danger)':'var(--accent-b)'};">
+            ${r.delay_minutes>0?'+'+r.delay_minutes+'m':'0m'}
+          </div>
+          <div class="metric-lbl">Exp. Delay</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-val" style="color:var(--warn);">${r.total_time_minutes}m</div>
+          <div class="metric-lbl">Total Time</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
+        <div style="font-size:12px;color:var(--muted);">
+          👥 Crowd: <span style="color:${r.crowd_level<=2?'var(--accent-g)':r.crowd_level<=3?'var(--warn)':'var(--danger)'};">
+            ${r.crowd_label}
+          </span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);">
+          🎯 Confidence: <span style="color:var(--accent-b);">${r.confidence}%</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);">
+          🏆 Rank: <span style="color:var(--white);font-weight:600;">#${r.rank}</span>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid var(--border);padding-top:12px;">
+        <div style="font-size:10px;color:var(--muted2);text-transform:uppercase;letter-spacing:2px;margin-bottom:8px;">Stops</div>
+        <div class="stops-line">${stopsHtml}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function quickPredict(){
+  const routeId=document.getElementById('quick-route').value;
+  if(!routeId){showToast('⚠️ Please select a route');return;}
+
+  const resultDiv=document.getElementById('quick-result');
+  resultDiv.style.display='block';
+  resultDiv.innerHTML='<div style="text-align:center;color:var(--muted);padding:10px;"><span class="spin">🔄</span> Predicting…</div>';
+
+  try{
+    const fd=getFormData();
+    const res=await fetch('/api/predict',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({...fd,route_id:routeId})
+    });
+    const d=await res.json();
+    const pctColor=d.on_time_probability>=70?'#00e676':d.on_time_probability>=50?'#ffd740':'#ff5252';
+    resultDiv.innerHTML=`
+      <div style="background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:10px;padding:14px;">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;color:var(--white);margin-bottom:10px;">${d.route_name}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div style="text-align:center;padding:8px;background:rgba(0,0,0,0.3);border-radius:8px;">
+            <div style="font-family:'Rajdhani',sans-serif;font-size:24px;font-weight:700;color:${pctColor};">${d.on_time_probability}%</div>
+            <div style="font-size:10px;color:var(--muted);">On-Time Prob</div>
+          </div>
+          <div style="text-align:center;padding:8px;background:rgba(0,0,0,0.3);border-radius:8px;">
+            <div style="font-family:'Rajdhani',sans-serif;font-size:24px;font-weight:700;color:var(--warn);">${d.total_time_minutes}m</div>
+            <div style="font-size:10px;color:var(--muted);">Total Time</div>
+          </div>
+        </div>
+        <div style="margin-top:8px;font-size:12px;color:var(--muted);text-align:center;">
+          ${d.status==='On Time'?'✅':'⚠️'} ${d.status} · Delay: +${d.delay_minutes}m · Crowd: ${d.crowd_label}
+        </div>
+      </div>`;
+  }catch(e){
+    resultDiv.innerHTML='<div style="color:var(--danger);font-size:12px;">Error fetching prediction</div>';
+  }
+}
+
+function showToast(msg){
+  const t=document.createElement('div');
+  t.style.cssText='position:fixed;bottom:24px;right:24px;z-index:300;padding:12px 20px;'+
+    'background:rgba(0,30,18,0.95);border:1px solid var(--border);border-radius:10px;'+
+    'color:var(--ghost);font-size:13px;backdrop-filter:blur(10px);'+
+    'animation:slideUp .3s ease;';
+  t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(),3000);
+}
+
+window.loadRouteData=()=>document.getElementById('btn-find').click();
+</script>
+{% endblock %}

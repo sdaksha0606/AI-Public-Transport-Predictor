@@ -1,0 +1,360 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}📊 Live Dashboard{% endblock %}
+
+{% block extra_style %}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+.stat-card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px;position:relative;overflow:hidden;transition:all .3s;cursor:default;
+}
+.stat-card:hover{transform:translateY(-2px);box-shadow:0 8px 40px rgba(0,0,0,0.4),var(--glow);}
+.stat-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--accent-g),var(--accent-b));
+}
+.stat-card.blue-card::before{background:linear-gradient(90deg,var(--accent-b),#7c4dff);}
+.stat-card.warn-card::before{background:linear-gradient(90deg,var(--warn),#ff9100);}
+.stat-card.red-card::before{background:linear-gradient(90deg,var(--danger),#ff6d00);}
+.stat-icon{font-size:28px;margin-bottom:10px;}
+.stat-val{font-family:'Rajdhani',sans-serif;font-size:36px;font-weight:700;line-height:1;margin-bottom:4px;}
+.stat-label{font-size:12px;color:var(--muted);font-weight:500;}
+.stat-badge{
+  position:absolute;top:16px;right:16px;
+  font-size:10px;padding:3px 8px;border-radius:20px;font-weight:600;
+}
+
+.middle-grid{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:24px;}
+.bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+
+/* Route table */
+.route-table{width:100%;border-collapse:collapse;font-size:13px;}
+.route-table th{
+  padding:10px 14px;text-align:left;
+  color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:2px;
+  border-bottom:1px solid var(--border);font-weight:600;
+}
+.route-table td{padding:12px 14px;border-bottom:1px solid rgba(0,230,118,0.05);}
+.route-table tr:last-child td{border-bottom:none;}
+.route-table tr:hover td{background:rgba(0,230,118,0.04);}
+.route-type-badge{
+  font-size:10px;padding:2px 8px;border-radius:12px;font-weight:600;
+  display:inline-flex;align-items:center;gap:4px;
+}
+.progress-bar{height:4px;border-radius:2px;background:rgba(0,230,118,0.1);overflow:hidden;}
+.progress-fill{height:100%;border-radius:2px;transition:width 1s ease;}
+
+/* Traffic gauge */
+.gauge-container{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px;}
+.gauge-value{font-family:'Rajdhani',sans-serif;font-size:48px;font-weight:700;color:var(--accent-g);}
+.gauge-label{font-size:12px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;}
+
+/* Prediction cards mini */
+.mini-pred-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.mini-pred{
+  padding:12px;border-radius:10px;
+  background:rgba(0,0,0,0.3);border:1px solid var(--border);
+  text-align:center;transition:all .2s;cursor:pointer;
+}
+.mini-pred:hover{border-color:var(--accent-g);background:rgba(0,230,118,0.05);}
+.mini-pred-name{font-size:11px;color:var(--muted);margin-bottom:6px;font-weight:600;}
+.mini-pred-val{font-family:'Rajdhani',sans-serif;font-size:24px;font-weight:700;}
+.mini-pred-sub{font-size:10px;color:var(--muted);margin-top:2px;}
+
+/* Crowd bar */
+.crowd-indicator{display:flex;gap:4px;margin-top:6px;}
+.crowd-dot{height:8px;border-radius:4px;flex:1;background:rgba(0,230,118,0.1);transition:background .5s;}
+.crowd-dot.active{background:var(--accent-g);}
+.crowd-dot.warn{background:var(--warn);}
+.crowd-dot.danger{background:var(--danger);}
+{% endblock %}
+
+{% block content %}
+<!-- Stats Row -->
+<div class="stats-grid" id="stats-grid">
+  <div class="stat-card" id="sc-routes">
+    <div class="stat-icon">🚇</div>
+    <div class="stat-val" id="stat-routes">--</div>
+    <div class="stat-label">Active Routes</div>
+  </div>
+  <div class="stat-card" id="sc-ontime">
+    <div class="stat-icon">✅</div>
+    <div class="stat-val" id="stat-ontime">--%</div>
+    <div class="stat-label">On-Time Rate</div>
+  </div>
+  <div class="stat-card blue-card" id="sc-passengers">
+    <div class="stat-icon">👥</div>
+    <div class="stat-val" id="stat-passengers">--</div>
+    <div class="stat-label">Active Passengers</div>
+  </div>
+  <div class="stat-card warn-card" id="sc-traffic">
+    <div class="stat-icon">🚦</div>
+    <div class="stat-val" id="stat-traffic">--</div>
+    <div class="stat-label">Traffic Level</div>
+  </div>
+</div>
+
+<!-- Middle: Traffic Chart + Gauge -->
+<div class="middle-grid">
+  <div class="card">
+    <div class="card-title"><span>📈</span> 24-Hour Traffic Load</div>
+    <div class="chart-wrap" style="height:220px;">
+      <canvas id="trafficChart"></canvas>
+    </div>
+  </div>
+  <div class="card card-blue">
+    <div class="card-title"><span>🎯</span> AI Accuracy</div>
+    <div class="gauge-container">
+      <canvas id="gaugeChart" width="180" height="180"></canvas>
+      <div class="gauge-label">Prediction Score</div>
+    </div>
+  </div>
+</div>
+
+<!-- Route Status Table -->
+<div class="card" style="margin-bottom:24px;">
+  <div class="card-title" style="justify-content:space-between;">
+    <span><span>🗺️</span> Live Route Status</span>
+    <span id="last-updated" style="font-size:11px;color:var(--muted2);font-weight:400;letter-spacing:0;"></span>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="route-table">
+      <thead>
+        <tr>
+          <th>Route</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th>On-Time %</th>
+          <th>Delay</th>
+          <th>Crowd</th>
+          <th>Passengers</th>
+        </tr>
+      </thead>
+      <tbody id="route-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Bottom: Mini Predictions + On-time chart -->
+<div class="bottom-grid">
+  <div class="card">
+    <div class="card-title"><span>⚡</span> Quick Predictions (Now)</div>
+    <div class="mini-pred-grid" id="mini-preds"></div>
+  </div>
+  <div class="card card-blue">
+    <div class="card-title"><span>📊</span> On-Time vs Delayed Split</div>
+    <div class="chart-wrap" style="height:200px;">
+      <canvas id="splitChart"></canvas>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let trafficChart, gaugeChart, splitChart;
+
+// Initialize charts
+function initCharts(){
+  Chart.defaults.color='rgba(126,184,160,0.7)';
+  Chart.defaults.borderColor='rgba(0,230,118,0.08)';
+
+  // Traffic line chart
+  const tCtx=document.getElementById('trafficChart').getContext('2d');
+  const grad=tCtx.createLinearGradient(0,0,0,220);
+  grad.addColorStop(0,'rgba(0,230,118,0.35)');
+  grad.addColorStop(1,'rgba(0,230,118,0.01)');
+  trafficChart=new Chart(tCtx,{
+    type:'line',
+    data:{
+      labels:Array.from({length:24},(_,i)=>`${i}:00`),
+      datasets:[{
+        label:'Traffic Load %',
+        data:Array(24).fill(0),
+        borderColor:'#00e676',borderWidth:2,
+        backgroundColor:grad,fill:true,
+        tension:0.4,pointRadius:3,
+        pointBackgroundColor:'#00e676',
+        pointBorderColor:'rgba(0,230,118,0.3)',
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{color:'rgba(0,230,118,0.05)'},ticks:{maxTicksLimit:8,font:{size:10}}},
+        y:{grid:{color:'rgba(0,230,118,0.05)'},ticks:{callback:v=>v+'%',font:{size:10}},max:100}
+      }
+    }
+  });
+
+  // Gauge (doughnut)
+  const gCtx=document.getElementById('gaugeChart').getContext('2d');
+  gaugeChart=new Chart(gCtx,{
+    type:'doughnut',
+    data:{
+      datasets:[{
+        data:[0,100],
+        backgroundColor:['#00e676','rgba(0,230,118,0.1)'],
+        borderWidth:0,circumference:180,rotation:270,
+      }]
+    },
+    options:{
+      responsive:false,cutout:'70%',
+      plugins:{
+        legend:{display:false},
+        tooltip:{enabled:false},
+      }
+    },
+    plugins:[{
+      id:'gaugeText',
+      afterDraw(chart){
+        const {ctx,chartArea:{top,left,right,bottom}}=chart;
+        const cx=(left+right)/2, cy=top+(bottom-top)*0.75;
+        ctx.save();
+        ctx.font='bold 28px Rajdhani';
+        ctx.fillStyle='#00e676';
+        ctx.textAlign='center';
+        ctx.textBaseline='middle';
+        const val=chart.data.datasets[0].data[0];
+        ctx.fillText(val.toFixed(1)+'%',cx,cy);
+        ctx.restore();
+      }
+    }]
+  });
+
+  // Split doughnut
+  const sCtx=document.getElementById('splitChart').getContext('2d');
+  splitChart=new Chart(sCtx,{
+    type:'doughnut',
+    data:{
+      labels:['On Time','Delayed'],
+      datasets:[{
+        data:[5,1],
+        backgroundColor:['rgba(0,230,118,0.8)','rgba(255,82,82,0.7)'],
+        borderColor:['rgba(0,230,118,0.3)','rgba(255,82,82,0.3)'],
+        borderWidth:1,
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{position:'bottom',labels:{font:{size:11},padding:12,color:'rgba(126,184,160,0.8)'}},
+        tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${ctx.raw} routes`}}
+      },cutout:'55%'
+    }
+  });
+}
+
+function renderRoutes(routes){
+  const tbody=document.getElementById('route-tbody');
+  const typeColors={Metro:'blue',Bus:'green',Train:'warn'};
+  const typeIcons={Metro:'🚇',Bus:'🚌',Train:'🚆'};
+  tbody.innerHTML=routes.map(r=>{
+    const pct=r.on_time_probability;
+    const barColor=pct>=70?'#00e676':pct>=50?'#ffd740':'#ff5252';
+    const crowd=Math.round(r.crowd_level||0);
+    const dots=Array.from({length:5},(_,i)=>{
+      let cls='crowd-dot';
+      if(i<crowd) cls+=(crowd<=2?' active':crowd<=3?' warn':' danger');
+      return `<div class="${cls}"></div>`;
+    }).join('');
+    return `<tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div style="width:10px;height:10px;border-radius:50%;background:${r.color};box-shadow:0 0 6px ${r.color};"></div>
+          <div>
+            <div style="font-weight:600;color:var(--ghost);font-size:13px;">${r.name}</div>
+            <div style="font-size:10px;color:var(--muted);">${r.id}</div>
+          </div>
+        </div>
+      </td>
+      <td>
+        <span class="route-type-badge pill ${typeColors[r.type]||'blue'}">
+          ${typeIcons[r.type]||'🚍'} ${r.type}
+        </span>
+      </td>
+      <td>
+        <span class="pill ${r.status==='On Time'?'green':'red'}">
+          ${r.status==='On Time'?'✅':'⚠️'} ${r.status}
+        </span>
+      </td>
+      <td>
+        <div style="min-width:100px;">
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+            <span style="font-size:12px;font-weight:600;color:${barColor};">${pct}%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width:${pct}%;background:${barColor};"></div>
+          </div>
+        </div>
+      </td>
+      <td style="color:${r.delay_minutes>5?'var(--danger)':'var(--muted)'};">
+        ${r.delay_minutes>0?'+'+r.delay_minutes+'m':'On time'}
+      </td>
+      <td>
+        <div class="crowd-indicator">${dots}</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:2px;">${r.crowd_label}</div>
+      </td>
+      <td style="font-family:'Rajdhani',sans-serif;font-size:16px;color:var(--accent-b);">
+        ${r.passengers?.toLocaleString()||'--'}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderMiniPreds(routes){
+  const container=document.getElementById('mini-preds');
+  container.innerHTML=routes.slice(0,6).map(r=>{
+    const color=r.on_time_probability>=70?'var(--accent-g)':r.on_time_probability>=50?'var(--warn)':'var(--danger)';
+    return `<div class="mini-pred" onclick="window.location='/routes'">
+      <div class="mini-pred-name">${r.name}</div>
+      <div class="mini-pred-val" style="color:${color};">${r.on_time_probability}%</div>
+      <div class="mini-pred-sub">${r.delay_minutes>0?'+'+r.delay_minutes+'m delay':'On time'}</div>
+    </div>`;
+  }).join('');
+}
+
+async function loadDashboard(){
+  try{
+    const res=await fetch('/api/dashboard-stats');
+    const data=await res.json();
+    const s=data.summary;
+
+    // Stats
+    document.getElementById('stat-routes').textContent=s.total_routes;
+    document.getElementById('stat-ontime').textContent=s.on_time_pct+'%';
+    document.getElementById('stat-passengers').textContent=s.total_passengers.toLocaleString();
+    document.getElementById('stat-traffic').textContent=s.traffic_label;
+    document.getElementById('last-updated').textContent='Updated: '+data.timestamp;
+    document.getElementById('sidebar-accuracy').textContent=s.model_accuracy+'%';
+
+    // Weather
+    const wIcons={'Clear':'☀️','Cloudy':'🌥','Light Rain':'🌦','Heavy Rain':'🌧','Fog':'🌫'};
+    document.getElementById('weather-badge').textContent=(wIcons[s.weather_label]||'🌤')+' '+s.weather_label;
+
+    // Traffic chart
+    trafficChart.data.datasets[0].data=data.hourly_traffic;
+    trafficChart.update('none');
+
+    // Gauge
+    gaugeChart.data.datasets[0].data=[s.model_accuracy,100-s.model_accuracy];
+    gaugeChart.update();
+
+    // Split
+    splitChart.data.datasets[0].data=[s.on_time,s.delayed];
+    splitChart.update();
+
+    // Route table
+    renderRoutes(data.routes);
+    renderMiniPreds(data.routes);
+
+  }catch(e){console.error('Dashboard load error:',e);}
+}
+
+window.loadDashboard=loadDashboard;
+initCharts();
+loadDashboard();
+setInterval(loadDashboard,20000); // refresh every 20s
+</script>
+{% endblock %}

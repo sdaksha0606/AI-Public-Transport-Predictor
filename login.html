@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TransitAI — Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --g1:#0b2e1e; --g2:#0d3b29; --g3:#0f4a34;
+  --b1:#051525; --b2:#082040; --b3:#0e3460;
+  --accent-g:#00e676; --accent-b:#40c4ff;
+  --white:#ffffff; --ghost:#e8f5f1; --muted:#7eb8a0;
+  --danger:#ff5252; --warn:#ffd740;
+  --card-bg:rgba(10,40,28,0.85);
+  --border:rgba(0,230,118,0.15);
+  --glow-g:0 0 40px rgba(0,230,118,0.25);
+  --glow-b:0 0 40px rgba(64,196,255,0.25);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;font-family:'Inter',sans-serif;background:#030f0a;}
+
+/* ── animated background ── */
+.bg{
+  position:fixed;inset:0;z-index:0;
+  background: radial-gradient(ellipse at 20% 50%, rgba(0,80,40,0.4) 0%, transparent 60%),
+              radial-gradient(ellipse at 80% 20%, rgba(5,50,120,0.4) 0%, transparent 60%),
+              radial-gradient(ellipse at 60% 90%, rgba(0,60,30,0.3) 0%, transparent 50%),
+              #030f0a;
+}
+.grid-lines{
+  position:fixed;inset:0;z-index:0;
+  background-image:
+    linear-gradient(rgba(0,230,118,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,230,118,0.04) 1px, transparent 1px);
+  background-size:60px 60px;
+  animation:gridScroll 20s linear infinite;
+}
+@keyframes gridScroll{from{background-position:0 0}to{background-position:60px 60px}}
+
+.particle{
+  position:fixed;border-radius:50%;z-index:0;animation:float linear infinite;opacity:0;
+}
+@keyframes float{
+  0%{transform:translateY(100vh) scale(0);opacity:0}
+  10%{opacity:0.6}
+  90%{opacity:0.2}
+  100%{transform:translateY(-100px) scale(1);opacity:0}
+}
+
+/* ── container ── */
+.wrapper{
+  position:relative;z-index:10;
+  display:flex;align-items:center;justify-content:center;
+  min-height:100vh;padding:20px;
+}
+
+.card{
+  width:100%;max-width:440px;
+  background:var(--card-bg);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:48px 44px;
+  backdrop-filter:blur(20px);
+  box-shadow:0 24px 80px rgba(0,0,0,0.6), var(--glow-g);
+  animation:slideUp 0.6s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes slideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+
+/* logo */
+.logo{text-align:center;margin-bottom:36px;}
+.logo-icon{
+  width:72px;height:72px;margin:0 auto 16px;
+  background:linear-gradient(135deg,var(--g3),var(--b3));
+  border-radius:18px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:32px;
+  box-shadow:0 0 30px rgba(0,230,118,0.3), 0 0 60px rgba(64,196,255,0.15);
+  position:relative;overflow:hidden;
+}
+.logo-icon::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(0,230,118,0.2),transparent);
+}
+.logo-name{
+  font-family:'Rajdhani',sans-serif;font-size:32px;font-weight:700;
+  background:linear-gradient(90deg,var(--accent-g),var(--accent-b));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  letter-spacing:2px;
+}
+.logo-tagline{
+  font-size:12px;color:var(--muted);letter-spacing:3px;
+  text-transform:uppercase;margin-top:4px;
+}
+
+/* form */
+h2{
+  font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:600;
+  color:var(--white);margin-bottom:8px;text-align:center;
+}
+.subtitle{font-size:13px;color:var(--muted);text-align:center;margin-bottom:32px;}
+
+.field{margin-bottom:20px;}
+.field label{
+  display:block;font-size:11px;font-weight:600;
+  color:var(--accent-g);letter-spacing:2px;
+  text-transform:uppercase;margin-bottom:8px;
+}
+.input-wrap{position:relative;}
+.input-wrap span{
+  position:absolute;left:14px;top:50%;transform:translateY(-50%);
+  font-size:18px;color:var(--muted);pointer-events:none;
+  transition:color .2s;
+}
+.input-wrap input{
+  width:100%;padding:13px 14px 13px 44px;
+  background:rgba(0,30,18,0.6);
+  border:1px solid rgba(0,230,118,0.2);
+  border-radius:10px;
+  color:var(--white);font-size:14px;font-family:'Inter',sans-serif;
+  transition:all .2s;outline:none;
+}
+.input-wrap input:focus{
+  border-color:var(--accent-g);
+  background:rgba(0,40,24,0.8);
+  box-shadow:0 0 0 3px rgba(0,230,118,0.1);
+}
+.input-wrap input:focus + span,
+.input-wrap:focus-within span{color:var(--accent-g);}
+.input-wrap input::placeholder{color:rgba(126,184,160,0.5);}
+
+.btn-login{
+  width:100%;padding:14px;margin-top:8px;
+  background:linear-gradient(135deg,#00c853,#0072ff);
+  border:none;border-radius:10px;
+  color:var(--white);font-size:15px;font-weight:600;
+  font-family:'Rajdhani',sans-serif;letter-spacing:1.5px;
+  cursor:pointer;position:relative;overflow:hidden;
+  transition:transform .2s,box-shadow .2s;
+}
+.btn-login::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,0.15),transparent);
+  opacity:0;transition:opacity .2s;
+}
+.btn-login:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,200,83,0.4);}
+.btn-login:hover::after{opacity:1;}
+.btn-login:active{transform:translateY(0);}
+
+.error-msg{
+  background:rgba(255,82,82,0.1);border:1px solid rgba(255,82,82,0.3);
+  border-radius:8px;padding:10px 14px;
+  color:#ff7070;font-size:13px;text-align:center;
+  margin-bottom:20px;display:flex;align-items:center;gap:8px;justify-content:center;
+  animation:shake .4s ease;
+}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+
+.demo-creds{
+  margin-top:28px;padding:16px;
+  background:rgba(0,20,12,0.5);border:1px solid rgba(0,230,118,0.1);
+  border-radius:10px;
+}
+.demo-creds h4{
+  font-size:11px;color:var(--muted);text-transform:uppercase;
+  letter-spacing:2px;margin-bottom:10px;text-align:center;
+}
+.cred-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:5px 0;border-bottom:1px solid rgba(0,230,118,0.06);cursor:pointer;
+  transition:background .2s;border-radius:6px;padding:5px 8px;
+}
+.cred-row:last-child{border-bottom:none;}
+.cred-row:hover{background:rgba(0,230,118,0.06);}
+.cred-user{font-size:13px;font-weight:600;color:var(--accent-g);font-family:'Rajdhani',sans-serif;}
+.cred-pass{font-size:12px;color:var(--muted);}
+.cred-role{
+  font-size:10px;padding:2px 8px;border-radius:20px;
+  background:rgba(64,196,255,0.1);color:var(--accent-b);
+  text-transform:uppercase;letter-spacing:1px;
+}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="grid-lines"></div>
+<div class="wrapper">
+  <div class="card">
+    <div class="logo">
+      <div class="logo-icon">🚇</div>
+      <div class="logo-name">TRANSIT<span style="color:var(--accent-b)">AI</span></div>
+      <div class="logo-tagline">Intelligent Transport Prediction</div>
+    </div>
+
+    <h2>Welcome Back</h2>
+    <p class="subtitle">Sign in to access the prediction dashboard</p>
+
+    {% if error %}
+    <div class="error-msg">⚠️ {{ error }}</div>
+    {% endif %}
+
+    <form method="POST">
+      <div class="field">
+        <label>Username</label>
+        <div class="input-wrap">
+          <input type="text" name="username" placeholder="Enter your username" autocomplete="username" required/>
+          <span>👤</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <div class="input-wrap">
+          <input type="password" name="password" placeholder="Enter your password" autocomplete="current-password" required/>
+          <span>🔑</span>
+        </div>
+      </div>
+      <button type="submit" class="btn-login">SIGN IN TO DASHBOARD →</button>
+    </form>
+
+    <div class="demo-creds">
+      <h4>Demo Credentials (click to fill)</h4>
+      <div class="cred-row" onclick="fill('admin','admin123')">
+        <span class="cred-user">admin</span>
+        <span class="cred-pass">admin123</span>
+        <span class="cred-role">admin</span>
+      </div>
+      <div class="cred-row" onclick="fill('operator','ops456')">
+        <span class="cred-user">operator</span>
+        <span class="cred-pass">ops456</span>
+        <span class="cred-role">operator</span>
+      </div>
+      <div class="cred-row" onclick="fill('viewer','view789')">
+        <span class="cred-user">viewer</span>
+        <span class="cred-pass">view789</span>
+        <span class="cred-role">viewer</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Animated particles
+for(let i=0;i<18;i++){
+  const p=document.createElement('div');
+  p.className='particle';
+  const size=Math.random()*4+2;
+  p.style.cssText=`width:${size}px;height:${size}px;left:${Math.random()*100}%;
+    background:${Math.random()>.5?'#00e676':'#40c4ff'};
+    animation-duration:${Math.random()*15+8}s;
+    animation-delay:${Math.random()*10}s;`;
+  document.body.appendChild(p);
+}
+
+function fill(u,p){
+  document.querySelector('[name=username]').value=u;
+  document.querySelector('[name=password]').value=p;
+}
+</script>
+</body>
+</html>
